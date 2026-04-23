@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>業務日誌 R8.4.23</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d0f14;--surface:#13161e;--surface2:#1a1e29;--border:#252b38;--accent:#00e5ff;--chief:#ffd700;--text:#e8ecf0;--muted:#5a6478;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;padding:16px 8px 40px;}
+  .header{text-align:center;margin-bottom:14px;}
+  .header-eyebrow{font-size:10px;letter-spacing:4px;color:var(--muted);margin-bottom:4px;}
+  .header-title{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;color:var(--accent);letter-spacing:2px;}
+  .header-date{font-family:'Oswald',sans-serif;font-size:16px;color:var(--chief);margin-top:4px;letter-spacing:1px;}
+  .header-line{width:80px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);margin:7px auto;}
+  .header-sub{font-size:11px;color:var(--muted);}
+  .staff-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;justify-content:center;}
+  .staff-chip{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;}
+  .staff-chip .sid{color:var(--accent);font-weight:700;margin-right:4px;}
+  .staff-chip .sname{color:var(--text);}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;justify-content:center;}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+  .ld{width:32px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:1.5px solid;}
+  .ld-4{background:#0d2233;border-color:#00e5ff;color:#00e5ff;}
+  .ld-1{background:#0a1f2a;border-color:#0099bb;color:#55ccee;}
+  .ld-w{background:#1a2a10;border-color:#88cc44;color:#88cc44;}
+  .ld-m{background:#1e0a2a;border-color:#aa44ff;color:#cc88ff;}
+  .ld-k{background:#222;border-color:#555;color:#888;}
+  .check-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;justify-content:center;}
+  .cl-item{display:flex;align-items:center;gap:5px;font-size:10px;}
+  .cl-dot{width:14px;height:14px;border-radius:2px;flex-shrink:0;}
+  .cl-ok{background:#091a09;border:1px solid #44bb22;color:#44bb22;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+  .cl-warn{background:#1a1000;border:1px solid #ffaa00;}
+  .cl-ng{background:#1a0505;border:1px solid #ff3333;}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;justify-content:center;}
+  .btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:20px;font-family:'Noto Sans JP',sans-serif;font-size:11px;cursor:pointer;transition:all .15s;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700;}
+  .edit-indicator{display:none;text-align:center;font-size:11px;color:var(--accent);margin-bottom:8px;animation:blink 1.2s infinite;}
+  .edit-indicator.on{display:block;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+  #selInfo{color:#ffd700;font-weight:700;}
+  .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);margin-bottom:16px;}
+  table{border-collapse:collapse;min-width:520px;width:100%;}
+  thead th{background:var(--surface);padding:7px 3px;border:1px solid var(--border);font-size:11px;white-space:nowrap;text-align:center;}
+  thead th.th-time{min-width:52px;font-family:'Oswald',sans-serif;font-size:12px;color:var(--accent);position:sticky;left:0;z-index:3;border-right:2px solid var(--border);}
+  thead th.th-chief{color:var(--chief);}
+  thead th .role{font-size:8px;color:var(--muted);display:block;font-weight:400;}
+  thead th.th-ok{min-width:40px;background:#091a09;color:#44bb22;font-size:10px;border-left:2px solid var(--border);}
+  tbody tr{border-bottom:1px solid var(--border);}
+  tbody tr:hover{background:rgba(0,229,255,0.02);}
+  tbody tr.is-hour td{border-top:1px solid rgba(0,229,255,0.15);}
+  tbody tr.is-midnight td{border-top:2px dashed rgba(255,215,0,0.4);}
+  tbody tr.is-midnight td.td-time{color:var(--chief);}
+  tbody tr.is-dawn td.td-time{color:#ff8866;}
+  tbody tr.row-ng{background:rgba(255,30,30,0.04);}
+  tbody tr.row-warn{background:rgba(255,160,0,0.04);}
+  td{border:1px solid var(--border);padding:1px 2px;text-align:center;vertical-align:middle;}
+  td.td-time{background:var(--surface);font-family:'Oswald',sans-serif;font-size:10px;color:var(--accent);font-weight:700;white-space:nowrap;padding:3px 5px;position:sticky;left:0;z-index:2;border-right:2px solid var(--border);}
+  td.td-ok{font-size:10px;font-weight:700;border-left:2px solid var(--border);padding:2px 3px;}
+  td.td-ok.ok{background:#091a09;color:#44bb22;}
+  td.td-ok.warn{background:#1a1000;color:#ffaa00;}
+  td.td-ok.ng{background:#1a0505;color:#ff4444;font-size:9px;}
+  .cell{display:inline-flex;align-items:center;justify-content:center;width:46px;height:22px;border-radius:3px;font-size:10px;font-weight:700;border:1.5px solid transparent;cursor:pointer;transition:transform .1s;user-select:none;}
+  .cell:hover{transform:scale(1.1);}
+  .cell.selected{outline:2px solid #ffd700;outline-offset:1px;transform:scale(1.08);}
+  .c4{background:#0d2233;border-color:#00e5ff;color:#00e5ff;}
+  .c1{background:#0a1f2a;border-color:#0099bb;color:#55ccee;}
+  .cw{background:#162810;border-color:#88cc44;color:#aaee66;}
+  .cm{background:#1e0a2a;border-color:#aa44ff;color:#cc88ff;}
+  .ck{background:#1c1c1c;border-color:#3a3a3a;color:#555;}
+  .stats-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;justify-content:center;}
+  .stat-chip{border-radius:8px;padding:6px 14px;font-size:11px;text-align:center;}
+  .stat-ok{background:#091a09;border:1px solid #44bb22;color:#44bb22;}
+  .stat-warn{background:#1a1000;border:1px solid #ffaa00;color:#ffaa00;}
+  .stat-ng{background:#1a0505;border:1px solid #ff4444;color:#ff4444;}
+  .stat-chip strong{font-family:'Oswald',sans-serif;font-size:18px;display:block;}
+  .summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;justify-content:center;}
+  .sc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;text-align:center;min-width:86px;}
+  .sc-label{font-size:9px;color:var(--muted);letter-spacing:1px;}
+  .sc-name{font-size:13px;font-weight:700;margin:3px 0 2px;}
+  .sc-realname{font-size:9px;color:var(--muted);margin-bottom:4px;}
+  .sc-name.chief{color:var(--chief);}
+  .sc-row{font-size:10px;line-height:1.9;}
+  .tx4{color:#00e5ff;}.tx1{color:#55ccee;}.txw{color:#aaee66;}.txm{color:#cc88ff;}.txk{color:#555;}
+  .modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;align-items:center;justify-content:center;}
+  .modal-ov.on{display:flex;}
+  .modal{background:var(--surface2);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:10px;padding:20px;min-width:240px;text-align:center;}
+  .modal h3{font-size:12px;margin-bottom:14px;color:var(--accent);letter-spacing:1px;}
+  .modal-btns{display:flex;flex-direction:column;gap:8px;}
+  .mb{padding:10px;border-radius:6px;font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid;transition:opacity .15s;}
+  .mb:hover{opacity:.8;}
+  .mb4{background:#0d2233;border-color:#00e5ff;color:#00e5ff;}
+  .mb1{background:#0a1f2a;border-color:#0099bb;color:#55ccee;}
+  .mbw{background:#162810;border-color:#88cc44;color:#aaee66;}
+  .mbm{background:#1e0a2a;border-color:#aa44ff;color:#cc88ff;}
+  .mbk{background:#1c1c1c;border-color:#444;color:#888;}
+  .mbc{background:transparent;border-color:var(--border);color:var(--muted);margin-top:4px;}
+  @media print{body{background:#fff;color:#000;padding:5px;}.controls,.edit-indicator,.modal-ov{display:none!important;}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-eyebrow">業務日誌｜高速道路料金所</div>
+  <div class="header-title">1日 タイムテーブル</div>
+  <div class="header-date">令和8年4月23日（木）</div>
+  <div class="header-line"></div>
+  <div class="header-sub">新開南バイパス 茅ヶ崎南岸料金所</div>
+</div>
+<div class="staff-bar">
+  <div class="staff-chip"><span class="sid">5A★</span><span class="sname">長谷 浩</span></div>
+  <div class="staff-chip"><span class="sid">5B</span><span class="sname">長野 浩</span></div>
+  <div class="staff-chip"><span class="sid">5C</span><span class="sname">井無田 大</span></div>
+  <div class="staff-chip"><span class="sid">5D</span><span class="sname">長崎 史郎</span></div>
+  <div class="staff-chip"><span class="sid">5E</span><span class="sname">西山 浩司</span></div>
+</div>
+<div class="legend">
+  <div class="legend-item"><div class="ld ld-4">4</div>4ブース</div>
+  <div class="legend-item"><div class="ld ld-1">1</div>1ブース</div>
+  <div class="legend-item"><div class="ld ld-w">待</div>車監</div>
+  <div class="legend-item"><div class="ld ld-m">仮眠</div>仮眠</div>
+  <div class="legend-item"><div class="ld ld-k">休</div>休憩</div>
+</div>
+<div class="check-legend">
+  <div class="cl-item"><div class="cl-dot cl-ok">✓</div><span style="color:#44bb22">3役充足</span></div>
+  <div class="cl-item"><div class="cl-dot cl-warn"></div><span style="color:#ffaa00">△ 1役不足</span></div>
+  <div class="cl-item"><div class="cl-dot cl-ng"></div><span style="color:#ff4444">✗ 2役以上不足</span></div>
+</div>
+<div class="stats-bar" id="statsBar"></div>
+<div class="controls">
+  <button class="btn" id="btnEdit" onclick="toggleEdit()">✏️ 編集モード</button>
+  <button class="btn" id="btnApply" onclick="openModal()" style="display:none;border-color:#00e5ff;color:#00e5ff;">✅ まとめて変更</button>
+  <button class="btn" id="btnClear" onclick="clearSelection()" style="display:none;">✖ 選択解除</button>
+  <button class="btn" onclick="saveState()" style="border-color:#44bb22;color:#44bb22;">💾 保存</button>
+  <button class="btn" onclick="resetState()" style="border-color:#ff4444;color:#ff4444;">🔄 リセット</button>
+  <button class="btn" onclick="window.print()">🖨️ 印刷</button>
+</div>
+<div class="edit-indicator" id="editInd">— 編集モード ON ／ タップして選択 → <span id="selInfo"></span> —</div>
+<div id="saveToast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:#1a2a1a;border:1px solid #44bb22;color:#44bb22;padding:8px 20px;border-radius:20px;font-size:12px;opacity:0;transition:opacity .3s,transform .3s;z-index:200;pointer-events:none;white-space:nowrap;"></div>
+<div class="table-wrap">
+  <table><thead id="headRow"></thead><tbody id="mainBody"></tbody></table>
+</div>
+<div class="summary" id="summaryWrap"></div>
+<div class="modal-ov" id="modalOv">
+  <div class="modal">
+    <h3 id="modalTitle">内容を変更</h3>
+    <div class="modal-btns">
+      <button class="mb mb4" onclick="setCell('4')">4 — 4ブース立直</button>
+      <button class="mb mb1" onclick="setCell('1')">1 — 1ブース立直</button>
+      <button class="mb mbw" onclick="setCell('W')">待 — 車監</button>
+      <button class="mb mbm" onclick="setCell('M')">仮眠</button>
+      <button class="mb mbk" onclick="setCell('K')">休憩</button>
+      <button class="mb mbc" onclick="closeModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+<script>
+const SLOT_LABELS=['8:40','8:50','9:00','9:10','9:20','9:30','9:40','9:50','10:00','10:10','10:20','10:30','10:40','10:50','11:00','11:10','11:20','11:30','11:40','11:50','12:00','12:10','12:20','12:30','12:40','12:50','13:00','13:10','13:20','13:30','13:40','13:50','14:00','14:10','14:20','14:30','14:40','14:50','15:00','15:10','15:20','15:30','15:40','15:50','16:00','16:10','16:20','16:30','16:40','16:50','17:00','17:10','17:20','17:30','17:40','17:50','18:00','18:10','18:20','18:30','18:40','18:50','19:00','19:10','19:20','19:30','19:40','19:50','20:00','20:10','20:20','20:30','20:40','20:50','21:00','21:10','21:20','21:30','21:40','21:50','22:00','22:10','22:20','22:30','22:40','22:50','23:00','23:10','23:20','23:30','23:40','23:50','0:00','0:10','0:20','0:30','0:40','0:50','1:00','1:10','1:20','1:30','1:40','1:50','2:00','2:10','2:20','2:30','2:40','2:50','3:00','3:10','3:20','3:30','3:40','3:50','4:00','4:10','4:20','4:30','4:40','4:50','5:00','5:10','5:20','5:30','5:40','5:50','6:00','6:10','6:20','6:30','6:40','6:50','7:00','7:10','7:20','7:30','7:40','7:50','8:00','8:10','8:20','8:30','8:40','8:50','9:00','9:10','9:20'];
+const MIDNIGHT_IDX=92;
+const DAWN_IDX=134;
+const SCHEDULE=[
+  ['W','W','W','W','W'],['W','W','W','W','W'],['W','W','W','4','W'],['W','W','W','4','W'],['W','W','W','4','W'],['W','W','W','4','W'],['W','W','W','4','W'],['W','W','W','4','W'],
+  ['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],
+  ['K','1','4','K','1'],['K','1','4','K','1'],['K','1','4','K','1'],['K','1','4','K','1'],['K','1','4','K','1'],['K','1','4','K','1'],
+  ['K','W','4','4','1'],['K','W','4','4','1'],['K','W','4','4','1'],['K','W','4','4','1'],['K','W','4','4','1'],['K','W','4','4','1'],
+  ['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],['W','1','W','4','W'],
+  ['W','1','1','W','4'],['W','1','1','W','4'],['W','1','1','W','4'],['W','1','1','W','4'],['W','1','1','W','4'],['W','1','1','W','4'],
+  ['K','K','1','K','4'],['K','K','1','K','4'],['K','K','1','K','4'],['K','K','1','K','4'],['K','K','1','K','4'],['K','K','1','K','4'],
+  ['W','W','1','4','W'],['W','W','1','4','W'],['W','W','1','4','W'],['W','W','1','4','W'],['W','W','1','4','W'],['W','W','1','4','W'],
+  ['W','1','K','4','4'],['W','1','K','4','4'],['W','1','K','4','4'],['W','1','K','4','4'],['W','1','K','4','4'],['W','1','K','4','4'],
+  ['W','K','1','W','4'],['W','K','1','W','4'],['W','K','1','W','4'],['W','K','1','W','4'],['W','K','1','W','4'],['W','K','1','W','4'],
+  ['1','K','K','1','K'],['1','K','K','1','K'],['1','K','K','1','K'],['1','K','K','1','K'],['1','K','K','1','K'],['1','K','K','1','K'],
+  ['W','K','4','1','4'],['W','K','4','1','4'],['W','K','4','1','4'],['W','K','4','1','4'],['W','K','4','1','4'],['W','K','4','1','4'],
+  ['4','W','W','W','W'],['4','W','W','W','W'],['4','W','W','W','W'],['4','W','W','W','W'],['4','W','W','W','W'],['4','W','W','W','W'],
+  ['4','1','1','1','1'],['4','1','1','1','1'],['4','1','1','1','1'],['4','1','1','1','1'],['4','1','1','1','1'],['4','1','1','1','1'],
+  ['4','1','1','W','K'],['4','1','1','W','K'],['4','1','1','W','K'],['4','1','1','W','K'],['4','1','1','W','K'],['4','1','1','W','K'],
+  ['M','W','W','K','W'],['M','W','W','K','W'],['M','W','W','K','W'],['M','W','W','K','W'],['M','W','W','K','W'],['M','W','W','K','W'],
+  ['M','4','4','1','4'],['M','4','4','1','4'],['M','4','4','1','4'],['M','4','4','1','4'],['M','4','4','1','4'],['M','4','4','1','4'],
+  ['K','M','K','1','4'],['K','M','K','1','4'],['K','M','K','1','4'],['K','M','K','1','4'],['K','M','K','1','4'],['K','M','K','1','4'],
+  ['K','M','W','W','W'],['K','M','W','W','W'],['K','M','W','W','W'],['K','M','W','W','W'],['K','M','W','W','W'],['K','M','W','W','W'],
+  ['W','M','4','1','M'],['W','M','4','1','M'],['W','M','4','1','M'],['W','M','4','1','M'],['W','M','4','1','M'],['W','M','4','1','M'],
+  ['1','M','W','1','M'],['1','M','W','1','M'],['1','M','W','1','M'],['1','M','W','1','M'],['1','M','W','1','M'],['1','M','W','1','M'],
+  ['W','M','K','W','M'],['W','M','K','W','M'],['W','M','K','W','M'],['W','M','K','W','M'],['W','M','K','W','M'],['W','M','K','W','M'],
+  ['W','4','W','1','K'],['W','4','W','1','K'],['W','4','W','1','K'],['W','4','W','1','K'],['W','4','W','1','K'],['W','4','W','1','K'],
+  ['W','W','W','W','W'],['W','W','W','W','W'],['W','W','W','W','W'],['W','W','W','W','W'],['W','W','W','W','W'],['W','W','W','W','W'],
+  ['W','W','W','W','W'],['W','W','W','W','W'],['W','W','W','W','W']
+];
+const STAFF=[
+  {id:'5A',label:'5A',name:'長谷 浩',isChief:true},
+  {id:'5B',label:'5B',name:'長野 浩',isChief:false},
+  {id:'5C',label:'5C',name:'井無田 大',isChief:false},
+  {id:'5D',label:'5D',name:'長崎 史郎',isChief:false},
+  {id:'5E',label:'5E',name:'西山 浩司',isChief:false},
+];
+const state=SCHEDULE.map(r=>[...r]);
+const TYPE_CONFIG={'4':{label:'4',cls:'c4'},'1':{label:'1',cls:'c1'},'W':{label:'待',cls:'cw'},'M':{label:'仮眠',cls:'cm'},'K':{label:'休憩',cls:'ck'}};
+function checkRow(ti){const r=state[ti];const has4=r.includes('4'),has1=r.includes('1'),hasW=r.includes('W');if(has4&&has1&&hasW)return'ok';return[has4,has1,hasW].filter(Boolean).length>=2?'warn':'ng';}
+function checkLabel(ti){const s=checkRow(ti);if(s==='ok')return{cls:'ok',text:'✓'};if(s==='warn')return{cls:'warn',text:'△'};const r=state[ti];const m=[];if(!r.includes('4'))m.push('4');if(!r.includes('1'))m.push('1');if(!r.includes('W'))m.push('待');return{cls:'ng',text:'✗'+m.join('')};}
+function buildStats(){const bar=document.getElementById('statsBar');let ok=0,warn=0,ng=0;SLOT_LABELS.forEach((_,ti)=>{const s=checkRow(ti);if(s==='ok')ok++;else if(s==='warn')warn++;else ng++;});bar.innerHTML=`<div class="stat-chip stat-ok"><strong>${ok}</strong>充足</div><div class="stat-chip stat-warn"><strong>${warn}</strong>△ 1役不足</div><div class="stat-chip stat-ng"><strong>${ng}</strong>✗ 2役以上不足</div>`;}
+function cellHTML(si,ti){const val=state[ti][si];const cfg=TYPE_CONFIG[val]||TYPE_CONFIG['K'];return`<span class="cell ${cfg.cls}" data-key="${si}_${ti}" onclick="cellClick(${si},${ti})">${cfg.label}</span>`;}
+function buildHeader(){const tr=document.createElement('tr');const thT=document.createElement('th');thT.className='th-time';thT.textContent='時刻';tr.appendChild(thT);STAFF.forEach(s=>{const th=document.createElement('th');th.className='th-staff'+(s.isChief?' th-chief':'');th.style.minWidth='64px';th.innerHTML=s.isChief?`★ ${s.label}<span class="role">${s.name}</span>`:`${s.label}<span class="role">${s.name}</span>`;tr.appendChild(th);});const thOk=document.createElement('th');thOk.className='th-ok';thOk.textContent='確認';tr.appendChild(thOk);document.getElementById('headRow').appendChild(tr);}
+function buildBody(){const tbody=document.getElementById('mainBody');tbody.innerHTML='';SLOT_LABELS.forEach((label,ti)=>{const status=checkRow(ti);const tr=document.createElement('tr');if(label.endsWith(':00'))tr.classList.add('is-hour');if(ti===MIDNIGHT_IDX)tr.classList.add('is-midnight');if(ti>=DAWN_IDX)tr.classList.add('is-dawn');if(status==='ng')tr.classList.add('row-ng');else if(status==='warn')tr.classList.add('row-warn');const tdTime=document.createElement('td');tdTime.className='td-time';const isKey=label.endsWith(':00')||label==='8:40'||label==='9:20';tdTime.innerHTML=isKey?`<strong>${label}</strong>`:`<span style="opacity:.4;font-size:9px">${label}</span>`;tr.appendChild(tdTime);STAFF.forEach((_,si)=>{const td=document.createElement('td');td.innerHTML=cellHTML(si,ti);tr.appendChild(td);});const chk=checkLabel(ti);const tdOk=document.createElement('td');tdOk.className=`td-ok ${chk.cls}`;tdOk.textContent=chk.text;tr.appendChild(tdOk);tbody.appendChild(tr);});}
+function buildSummary(){const wrap=document.getElementById('summaryWrap');wrap.innerHTML='';STAFF.forEach((staff,si)=>{const cnt={'4':0,'1':0,'W':0,'M':0,'K':0};state.forEach(row=>{if(cnt[row[si]]!==undefined)cnt[row[si]]++;});const h=v=>{const hh=Math.floor(v/6),mm=v%6*10;return mm?`${hh}h${mm}m`:`${hh}h`;};const card=document.createElement('div');card.className='sc';card.innerHTML=`<div class="sc-label">配置集計</div><div class="sc-name ${staff.isChief?'chief':''}">${staff.isChief?'★ ':''}${staff.label}</div><div class="sc-realname">${staff.name}</div><div class="sc-row"><span class="tx4">4ブース ${h(cnt['4'])}</span><br><span class="tx1">1ブース ${h(cnt['1'])}</span><br><span class="txw">車監 ${h(cnt['W'])}</span><br><span class="txm">仮眠 ${h(cnt['M'])}</span><br><span class="txk">休憩 ${h(cnt['K'])}</span></div>`;wrap.appendChild(card);});}
+let editMode=false;const selected=new Set();
+function toggleEdit(){editMode=!editMode;document.getElementById('btnEdit').classList.toggle('active',editMode);document.getElementById('editInd').classList.toggle('on',editMode);if(!editMode)clearSelection();}
+function cellClick(si,ti){if(!editMode)return;const k=`${si}_${ti}`;const el=document.querySelector(`.cell[data-key="${k}"]`);if(selected.has(k)){selected.delete(k);if(el)el.classList.remove('selected');}else{selected.add(k);if(el)el.classList.add('selected');}updateUI();}
+function updateUI(){const n=selected.size;document.getElementById('selInfo').textContent=n?`${n}セル選択中`:'';document.getElementById('btnApply').style.display=n?'inline-block':'none';document.getElementById('btnClear').style.display=n?'inline-block':'none';}
+function clearSelection(){selected.clear();document.querySelectorAll('.cell.selected').forEach(el=>el.classList.remove('selected'));updateUI();}
+function openModal(){if(!selected.size)return;const keys=[...selected];const labels=keys.slice(0,3).map(k=>{const[si,ti]=k.split('_').map(Number);return`${STAFF[si].label} ${SLOT_LABELS[ti]}`;});document.getElementById('modalTitle').textContent=labels.join(' / ')+(keys.length>3?` 他${keys.length-3}件`:'');document.getElementById('modalOv').classList.add('on');}
+function setCell(val){selected.forEach(k=>{const[si,ti]=k.split('_').map(Number);state[ti][si]=val;});clearSelection();buildBody();buildSummary();buildStats();saveState();closeModal();}
+function closeModal(){document.getElementById('modalOv').classList.remove('on');}
+document.getElementById('modalOv').addEventListener('click',e=>{if(e.target===document.getElementById('modalOv'))closeModal();});
+const SAVE_KEY='timetable_r8_4_23';
+function saveState(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));showSaveToast('💾 保存しました');}catch(e){}}
+function loadState(){try{const saved=localStorage.getItem(SAVE_KEY);if(saved){const parsed=JSON.parse(saved);parsed.forEach((row,ti)=>{row.forEach((val,si)=>{state[ti][si]=val;});});return true;}}catch(e){}return false;}
+function resetState(){if(!confirm('初期データに戻しますか？\n（編集内容はすべて消えます）'))return;localStorage.removeItem(SAVE_KEY);SCHEDULE.forEach((row,ti)=>{row.forEach((val,si)=>{state[ti][si]=val;});});buildBody();buildSummary();buildStats();showSaveToast('🔄 初期データに戻しました');}
+function showSaveToast(msg){const toast=document.getElementById('saveToast');toast.textContent=msg;toast.style.opacity='1';toast.style.transform='translateY(0)';clearTimeout(toast._t);toast._t=setTimeout(()=>{toast.style.opacity='0';toast.style.transform='translateY(10px)';},2000);}
+buildHeader();
+const restored=loadState();
+buildBody();buildSummary();buildStats();
+if(restored)showSaveToast('📂 前回の編集を復元しました');
+</script>
+</body>
+</html>
